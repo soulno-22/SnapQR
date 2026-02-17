@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><body>
+<input id="text" placeholder="Enter text/URL"><button onclick="gen()">Generate</button>
+<img id="qr">
+<script>
+async function gen() {
+  const text = document.getElementById('text').value;
+  try {
+    const res = await fetch('http://localhost:5000/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      console.error(err);
+      return;
+    }
+
+    const blob = await res.blob();
+    document.getElementById('qr').src = URL.createObjectURL(blob);
+  } catch (e) {
+    console.error(e);
+  }
+}
+</script></body></html>
