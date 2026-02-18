@@ -1,26 +1,65 @@
-<!DOCTYPE html><html><body>
-<input id="text" placeholder="Enter text/URL"><button onclick="gen()">Generate</button>
-<img id="qr">
-<script>
-async function gen() {
-  const text = document.getElementById('text').value;
-  try {
-    const res = await fetch('http://localhost:5000/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text })
-    });
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>QR Code Generator</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <h1 class="app-title">QR Code Generator</h1>
+    <p class="app-subtitle">Enter text or a URL and generate a QR in one click.</p>
 
-    if (!res.ok) {
-      const err = await res.json();
-      console.error(err);
-      return;
+    <div class="input-row">
+      <input id="text" placeholder="Enter text/URL" maxlength="500" />
+      <button class="btn-primary" onclick="gen()">Generate</button>
+    </div>
+
+    <div id="error" class="error-text"></div>
+
+    <div class="qr-wrapper" id="qr-wrapper" style="display:none;">
+      <img id="qr" alt="Generated QR code" />
+      <button class="btn-primary" onclick="gen()">Regenerate</button>
+    </div>
+  </div>
+
+  <script>
+    async function gen() {
+      const text = document.getElementById('text').value.trim();
+      const errorDiv = document.getElementById('error');
+      const qrWrapper = document.getElementById('qr-wrapper');
+      const qrImg = document.getElementById('qr');
+
+      if (!text) {
+        errorDiv.textContent = 'Enter some text!';
+        return;
+      }
+
+      errorDiv.textContent = '';
+      qrWrapper.style.display = 'none';
+
+      try {
+        const res = await fetch('http://localhost:5000/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          console.error(err);
+          errorDiv.textContent = err.error || 'Server error';
+          return;
+        }
+
+        const blob = await res.blob();
+        qrImg.src = URL.createObjectURL(blob);
+        qrWrapper.style.display = 'flex';
+      } catch (e) {
+        console.error(e);
+        errorDiv.textContent = 'Network error';
+      }
     }
-
-    const blob = await res.blob();
-    document.getElementById('qr').src = URL.createObjectURL(blob);
-  } catch (e) {
-    console.error(e);
-  }
-}
-</script></body></html>
+  </script>
+</body>
+</html>
